@@ -1,0 +1,27 @@
+{
+  "settings": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "outputDir": "output",
+    "maxJobsPerSite": 200,
+    "parallelSites": 4,
+    "pageDelayMs": 250
+  },
+  "sites": [
+    {
+      "name": "Cisco",
+      "url": "https://careers.cisco.com/global/en/search-results?keywords=United%20States",
+      "enabled": true
+    },
+    {
+      "name": "PwC",
+      "url": "https://pwc.wd3.myworkdayjobs.com/en-US/US_Experienced_Careers/userHome",
+      "enabled": true
+    },
+    {
+      "name": "Accenture",
+      "url": "https://www.accenture.com/us-en/careers/jobsearch?jt=Mid-Level%7CSenior%20Level",
+      "enabled": true
+    }
+  ]
+}
