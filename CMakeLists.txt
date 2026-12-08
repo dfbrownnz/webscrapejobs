@@ -18,12 +18,17 @@ add_library(jobscraper_core STATIC
   src/util/url.cpp
   src/util/strings.cpp
   src/util/log.cpp
+  src/util/html.cpp
   src/http/http_client.cpp
   src/model/job.cpp
   src/scrapers/scraper.cpp
   src/scrapers/workday_scraper.cpp
   src/scrapers/phenom_scraper.cpp
   src/scrapers/accenture_scraper.cpp
+  src/scrapers/successfactors_scraper.cpp
+  src/scrapers/avature_scraper.cpp
+  src/scrapers/kpmg_scraper.cpp
+  src/scrapers/fidelity_scraper.cpp
   src/scrapers/jsonld_scraper.cpp
   src/engine/scrape_engine.cpp
   src/engine/job_store.cpp

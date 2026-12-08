@@ -4,6 +4,7 @@
 #include "model/job.h"
 #include "util/url.h"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -68,5 +69,22 @@ std::string json_string(const nlohmann::json& j, const char* key);
 std::vector<std::string> json_string_list(const nlohmann::json& j, const char* key);
 bool reached_limit(const ScrapeOptions& options, size_t count);
 void polite_delay(const ScrapeOptions& options);
+
+// One parsed page of a server-rendered result list.
+struct HtmlPage {
+    std::vector<Job> jobs;
+    size_t total = 0;  // total matches reported by the page (0 = unknown)
+};
+
+// Pages through a server-rendered search (no JSON API). `page_url(page_index,
+// rows_so_far)` builds the URL of each page, where rows_so_far counts every row
+// parsed from earlier pages (use it for offset-style paging); `parse(html)`
+// extracts a page's jobs.
+// Stops at an empty page, a page with only already-seen jobs (some sites repeat
+// the last page), the reported total, or options.max_jobs. Fills company,
+// source, source_url and scraped_at on every job.
+void scrape_html_pages(ScrapeContext& ctx, ScrapeResult& result, const std::string& scraper_name,
+                       const std::function<std::string(size_t page_index, size_t rows_so_far)>& page_url,
+                       const std::function<HtmlPage(const std::string& html)>& parse);
 
 }  // namespace jobscraper

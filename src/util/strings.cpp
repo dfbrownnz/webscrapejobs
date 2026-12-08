@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <ctime>
 #include <cstdio>
@@ -76,6 +77,28 @@ std::string slugify(std::string_view s) {
     return out;
 }
 
+namespace {
+
+void append_utf8(std::string& out, char32_t cp) {
+    if (cp < 0x80) {
+        out.push_back(static_cast<char>(cp));
+    } else if (cp < 0x800) {
+        out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else if (cp < 0x10000) {
+        out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else {
+        out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+}
+
+}  // namespace
+
 std::string decode_html_entities(std::string_view s) {
     struct Entity {
         std::string_view name;
@@ -101,6 +124,21 @@ std::string decode_html_entities(std::string_view s) {
                 }
             }
             if (matched) continue;
+            // Numeric references: &#8211; and &#x2013;
+            if (i + 2 < s.size() && s[i + 1] == '#') {
+                const bool hex = s[i + 2] == 'x' || s[i + 2] == 'X';
+                const size_t digits = i + (hex ? 3 : 2);
+                const size_t semi = s.find(';', digits);
+                unsigned long cp = 0;
+                if (semi != std::string_view::npos && semi > digits && semi - digits <= 8) {
+                    auto [ptr, ec] = std::from_chars(s.data() + digits, s.data() + semi, cp, hex ? 16 : 10);
+                    if (ec == std::errc{} && ptr == s.data() + semi && cp > 0 && cp <= 0x10FFFF) {
+                        append_utf8(out, static_cast<char32_t>(cp));
+                        i = semi + 1;
+                        continue;
+                    }
+                }
+            }
         }
         out.push_back(s[i++]);
     }

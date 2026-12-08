@@ -3,7 +3,7 @@
     "host": "127.0.0.1",
     "port": 8080,
     "outputDir": "output",
-    "maxJobsPerSite": 200,
+    "maxJobsPerSite": 2000,
     "parallelSites": 4,
     "pageDelayMs": 250
   },
@@ -21,6 +21,43 @@
     {
       "name": "Accenture",
       "url": "https://www.accenture.com/us-en/careers/jobsearch?jt=Mid-Level%7CSenior%20Level",
+      "enabled": true
+    
+    },
+    {
+      "name": "ey",
+      "url": "https://careers.ey.com/ey/search/?q=&q2=&alertId=&title=&location=Raleigh#searchresults",
+      "enabled": true
+    },
+    {
+      "name": "Truist",
+      "url": "https://careers.truist.com/us/en/search-results",
+      "enabled": true
+    },
+    {
+      "name": "deloitte",
+      "url": "https://apply.deloitte.com/en_US/careers/SearchJobs/?search=Raleigh",
+      "enabled": true
+    },
+    {
+      "name": "KPMG",
+      "url": "https://www.kpmguscareers.com/job-search/?career-level=&career-level-parents=Experienced%7C&location-filter=Raleigh%2C%20NC%7C&spage=1",
+      "enabled": true
+    },
+    {
+      "name": "Duke Energy",
+      "url": "https://dukeenergy.wd1.myworkdayjobs.com/en-US/search/userHome",
+      "enabled": true
+    }
+    ,{
+      "name": "Pacific Life",
+      "url": "https://careers.pacificlife.com/us/en/search-results",
+      "enabled": true
+    }
+    ,
+    {
+      "name": "Fidelity",
+      "url": "https://jobs.fidelity.com/en/jobs/?search=&region=North+Carolina&location=Durham&location=Work+From+Home&level=Associate&level=Vice+President&level=Manager&level=Contingent&license=no&pagesize=20&origin=filtered#results",
       "enabled": true
     }
   ]

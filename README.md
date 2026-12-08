@@ -2,13 +2,17 @@
 
 A C++20 REST API and CLI that searches a list of career websites and downloads their job openings into JSON and CSV.
 
-It calls each site's own JSON endpoints directly, the same ones the site's JavaScript uses. That means no headless browser and no HTML scraping.
+Where a site has a JSON API, it calls that directly: the same endpoint the site's JavaScript uses. Sites that render results on the server are read from the HTML search pages. Either way, no headless browser is needed.
 
 | Scraper     | Platform / site                     | Endpoint used                                   | Example URL |
 |-------------|-------------------------------------|-------------------------------------------------|-------------|
 | `phenom`    | Phenom People sites (Cisco, ...)    | `POST /widgets` (refineSearch)                  | `https://careers.cisco.com/global/en/search-results?keywords=United%20States` |
 | `workday`   | Any `*.myworkdayjobs.com` / `myworkdaysite.com` tenant | `POST /wday/cxs/<tenant>/<site>/jobs` | `https://pwc.wd3.myworkdayjobs.com/en-US/US_Experienced_Careers/userHome` |
 | `accenture` | accenture.com job search            | `POST /api/accenture/elastic/findjobs`          | `https://www.accenture.com/us-en/careers/jobsearch?jt=Senior%20Level&et=Full-time&aoi=Cloud` |
+| `successfactors` | SAP SuccessFactors career sites (EY, ...) | the search page itself (`startrow=` paging)  | `https://careers.ey.com/ey/search/?q=&location=Raleigh` |
+| `avature`   | Avature portals (Deloitte, ...)      | the search page itself (`jobOffset=` paging)    | `https://apply.deloitte.com/en_US/careers/SearchJobs/?search=Raleigh` |
+| `kpmg`      | kpmguscareers.com                    | the search page itself (`spage=` paging)        | `https://www.kpmguscareers.com/job-search/?location-filter=Raleigh%2C%20NC%7C` |
+| `fidelity`  | jobs.fidelity.com                    | the search page itself (`page=` paging)         | `https://jobs.fidelity.com/en/jobs/?region=North+Carolina&location=Durham` |
 | `jsonld`    | Fallback for any page with schema.org `JobPosting` data | the page itself                      | — |
 
 The scraper is chosen automatically. The URL is checked first. If that doesn't identify the platform, the page is downloaded once and inspected, so Phenom and Workday sites on custom domains are detected too. You can also force a scraper with `"type"` in the config.
@@ -17,6 +21,7 @@ Search filters come from the URL you paste from your browser:
 - **Workday:** `q` becomes the search text, and every other parameter becomes a facet.
 - **Phenom:** `keywords` becomes the search keywords, and other parameters become facets.
 - **Accenture:** `jk`, `jt`, `et`, `aoi`, `ct`, `jf`, `ed`, `rt` (values may be `|`-separated).
+- **SuccessFactors, Avature, KPMG, Fidelity:** the URL is used as-is, so any filter you set in the browser applies. Only the paging parameter is changed.
 
 ## Quick start (Windows / PowerShell)
 

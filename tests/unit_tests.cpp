@@ -2,9 +2,14 @@
 #include "api/api_server.h"
 #include "model/job.h"
 #include "scrapers/accenture_scraper.h"
+#include "scrapers/avature_scraper.h"
+#include "scrapers/fidelity_scraper.h"
 #include "scrapers/jsonld_scraper.h"
+#include "scrapers/kpmg_scraper.h"
 #include "scrapers/phenom_scraper.h"
+#include "scrapers/successfactors_scraper.h"
 #include "scrapers/workday_scraper.h"
+#include "util/html.h"
 #include "util/strings.h"
 #include "util/url.h"
 
@@ -194,6 +199,120 @@ TEST(derives_site_names) {
     CHECK_EQ(derive_site_name("https://careers.cisco.com/global/en/search-results"), std::string("cisco"));
     CHECK_EQ(derive_site_name("https://pwc.wd3.myworkdayjobs.com/en-US/X"), std::string("pwc"));
     CHECK_EQ(derive_site_name("https://www.accenture.com/us-en/careers/jobsearch"), std::string("accenture"));
+}
+
+TEST(html_helpers) {
+    const std::string html = R"(<div class="a"><a data-href="2" href="/x?y=1&amp;z=2">One <b>bold</b></a></div>
+<div class="a"><a href="/y">Two</a></div><footer>tail</footer>)";
+    auto blocks = html_blocks(html, "<div class=\"a\"", "<footer");
+    CHECK_EQ(blocks.size(), size_t(2));
+    CHECK(blocks[1].find("tail") == std::string_view::npos);
+    CHECK_EQ(html_attr(blocks[0], "href"), std::string("/x?y=1&z=2"));
+    CHECK_EQ(html_text(blocks[0], "<a"), std::string("One bold"));
+    CHECK_EQ(html_texts(html, "<a").size(), size_t(2));
+    CHECK_EQ(parse_count("Showing 1,187 jobs"), size_t(1187));
+    CHECK_EQ(parse_count("none"), size_t(0));
+    CHECK_EQ(last_path_segment("https://a.com/en_US/careers/JobDetail/Dev/377565?x=1"), std::string("377565"));
+
+    Url u;
+    CHECK(parse_url("https://a.com/jobs/?page=1&loc=A&loc=B#results", u));
+    CHECK_EQ(u.with_query({{"page", "3"}}), std::string("https://a.com/jobs/?loc=A&loc=B&page=3"));
+}
+
+TEST(parses_successfactors_rows) {
+    const std::string html = R"(<span class="paginationLabel">Results <b>1 &ndash; 25</b> of <b>1,250</b></span>
+<table><tr class="data-row"><td class="colTitle"><span class="jobTitle hidden-phone">
+<a href="/ey/job/Seattle-Architect-WA-98104/1436384733/" class="jobTitle-link">Architect - Manager</a></span>
+<span class="jobLocation">
+Seattle, WA, US, 98104
+<small class="nobr">+80 more&hellip;</small></span></td></tr>
+<tr class="data-row"><td><a class="jobTitle-link" href="/ey/job/Raleigh-Dev/99/">Dev</a>
+<span class="jobLocation">Raleigh, NC, US</span></td></tr></table>)";
+    Url u;
+    CHECK(parse_url("https://careers.ey.com/ey/search/?q=&location=Raleigh", u));
+    CHECK(SuccessFactorsScraper{}.matches_html(html));
+    auto page = SuccessFactorsScraper::parse_page(html, u);
+    CHECK_EQ(page.total, size_t(1250));
+    CHECK_EQ(page.jobs.size(), size_t(2));
+    CHECK_EQ(page.jobs[0].id, std::string("1436384733"));
+    CHECK_EQ(page.jobs[0].title, std::string("Architect - Manager"));
+    CHECK_EQ(page.jobs[0].location, std::string("Seattle, WA, US, 98104"));
+    CHECK_EQ(page.jobs[0].url, std::string("https://careers.ey.com/ey/job/Seattle-Architect-WA-98104/1436384733/"));
+    CHECK_EQ(page.jobs[1].id, std::string("99"));
+}
+
+TEST(parses_avature_cards) {
+    const std::string html = R"(<main><article class="article--result " data-total="496">
+<h3 class="article__header__text__title article__header__text__title--2">
+<a href="https://apply.deloitte.com/en_US/careers/JobDetail/AI-Strategist/377565" class="link">
+AI Strategist
+</a></h3>
+<div class="article__header__text__subtitle"><span>Deloitte US</span> | <span>Deloitte Consulting LLP</span> | <span>Raleigh</span></div>
+</article>
+<article class="article--result " data-total="496"><h3 class="article__header__text__title"><a href="https://apply.deloitte.com/en_US/careers/JobDetail/Tax/1">Tax</a></h3></article></main>
+<nav><span>1</span><span>2</span></nav>)";
+    CHECK(AvatureScraper{}.matches_html(html));
+    Url u;
+    CHECK(parse_url("https://apply.deloitte.com/en_US/careers/SearchJobs/?search=Raleigh", u));
+    CHECK(AvatureScraper{}.matches_url(u));
+    auto page = AvatureScraper::parse_page(html);
+    CHECK_EQ(page.total, size_t(496));
+    CHECK_EQ(page.jobs.size(), size_t(2));
+    CHECK_EQ(page.jobs[0].id, std::string("377565"));
+    CHECK_EQ(page.jobs[0].title, std::string("AI Strategist"));
+    CHECK_EQ(page.jobs[0].location, std::string("Raleigh"));
+    CHECK_EQ(page.jobs[0].category, std::string("Deloitte Consulting LLP"));
+    CHECK_EQ(page.jobs[1].location, std::string());  // pagination must not leak into the last card
+    CHECK_EQ(AvatureScraper::parse_page(R"(<article class="article--result" data-total="999+"><h3 class="article__header__text__title"><a href="/a/1">A</a></h3></article>)").total, size_t(0));
+}
+
+TEST(parses_kpmg_cards) {
+    const std::string html = R"(<div class="eyebrow"><span data-action="count">92</span> Results</div>
+<div class="search--item mb-2 search--experienced "><a href="/jobdetail/?jobId=135530" data-id="832" class="box-shadow">
+<div class="grid-view"><div class="px-3 py-1 eyebrow bg-search eyebrow text-white"> Experienced </div>
+<div class="h4 mb-4">Associate Director, iPaaS</div><div class="text-xs text-dark-grey">49 Locations</div></div>
+<div class="list-view d-flex"><div class="p-2 ps-4"><div class="h5 text-dark-grey">Associate Director, iPaaS</div>
+<div class="text-xs text-dark-grey">Business Support Services | Albany, NY; Atlanta, GA; Raleigh, NC</div></div></div></a></div>
+<nav class="holder--pagination"></nav>)";
+    Url u;
+    CHECK(parse_url("https://www.kpmguscareers.com/job-search/?location-filter=Raleigh%2C%20NC%7C&spage=1", u));
+    CHECK(KpmgScraper{}.matches_url(u));
+    auto page = KpmgScraper::parse_page(html, u);
+    CHECK_EQ(page.total, size_t(92));
+    CHECK_EQ(page.jobs.size(), size_t(1));
+    const Job& j = page.jobs[0];
+    CHECK_EQ(j.id, std::string("135530"));
+    CHECK_EQ(j.title, std::string("Associate Director, iPaaS"));
+    CHECK_EQ(j.category, std::string("Business Support Services"));
+    CHECK_EQ(j.experience_level, std::string("Experienced"));
+    CHECK_EQ(j.locations.size(), size_t(3));
+    CHECK_EQ(j.location, std::string("Raleigh, NC"));
+    CHECK_EQ(j.url, std::string("https://www.kpmguscareers.com/jobdetail/?jobId=135530"));
+}
+
+TEST(parses_fidelity_cards) {
+    const std::string html = R"(<div class="grid job-listing" id="js-job-search-results" data-results="60">
+<div class="card card-job" data-id="2136726"><div class="card-body">
+<h2 class="card-title"><a class="stretched-link js-view-job" href="/en/jobs/2136726/principal-mobile-developer/">Principal, Mobile Developer</a></h2>
+<div class="card-job-actions js-job" data-id="2136726"><button><span class="visually-hidden">Save</span></button></div>
+<ul class="list-inline job-meta"><li class="list-inline-item"><span>Technology</span><span>Posted Dec 07</span></li>
+<li class="list-inline-item">Salt Lake City, UT / Durham, NC</li><li class="list-inline-item work-pattern">Onsite</li></ul>
+</div></div><nav><ul class="pagination"></ul></nav>)";
+    Url u;
+    CHECK(parse_url("https://jobs.fidelity.com/en/jobs/?region=North+Carolina&pagesize=20#results", u));
+    CHECK(FidelityScraper{}.matches_url(u));
+    auto page = FidelityScraper::parse_page(html, u);
+    CHECK_EQ(page.total, size_t(60));
+    CHECK_EQ(page.jobs.size(), size_t(1));
+    const Job& j = page.jobs[0];
+    CHECK_EQ(j.id, std::string("2136726"));
+    CHECK_EQ(j.title, std::string("Principal, Mobile Developer"));
+    CHECK_EQ(j.url, std::string("https://jobs.fidelity.com/en/jobs/2136726/principal-mobile-developer/"));
+    CHECK_EQ(j.category, std::string("Technology"));
+    CHECK_EQ(j.posted, std::string("Dec 07"));
+    CHECK_EQ(j.remote_type, std::string("Onsite"));
+    CHECK_EQ(j.locations.size(), size_t(2));
+    CHECK_EQ(j.location, std::string("Salt Lake City, UT"));
 }
 
 int main() {

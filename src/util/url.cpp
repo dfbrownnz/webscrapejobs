@@ -152,4 +152,36 @@ bool Url::has_query(std::string_view key) const {
     return false;
 }
 
+std::string Url::with_query(const QueryParams& overrides) const {
+    auto overridden = [&](const std::string& key) {
+        for (const auto& [k, v] : overrides) {
+            if (k == key) return true;
+        }
+        return false;
+    };
+    QueryParams params;
+    for (const auto& kv : query) {
+        if (!overridden(kv.first)) params.push_back(kv);
+    }
+    params.insert(params.end(), overrides.begin(), overrides.end());
+
+    std::string out = origin() + path;
+    char sep = '?';
+    for (const auto& [k, v] : params) {
+        out += sep;
+        out += percent_encode(k);
+        out += '=';
+        out += percent_encode(v);
+        sep = '&';
+    }
+    return out;
+}
+
+std::string last_path_segment(std::string_view path) {
+    path = path.substr(0, path.find_first_of("?#"));
+    while (!path.empty() && path.back() == '/') path.remove_suffix(1);
+    auto slash = path.rfind('/');
+    return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
+}
+
 }  // namespace jobscraper
