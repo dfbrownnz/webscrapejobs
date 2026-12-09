@@ -13,6 +13,7 @@ Where a site has a JSON API, it calls that directly: the same endpoint the site'
 | `avature`   | Avature portals (Deloitte, ...)      | the search page itself (`jobOffset=` paging)    | `https://apply.deloitte.com/en_US/careers/SearchJobs/?search=Raleigh` |
 | `kpmg`      | kpmguscareers.com                    | the search page itself (`spage=` paging)        | `https://www.kpmguscareers.com/job-search/?location-filter=Raleigh%2C%20NC%7C` |
 | `fidelity`  | jobs.fidelity.com                    | the search page itself (`page=` paging)         | `https://jobs.fidelity.com/en/jobs/?region=North+Carolina&location=Durham` |
+| `jibe`      | iCIMS Jibe sites (First Citizens, ...) | `GET /api/jobs` (`page=` / `limit=` paging)   | `https://jobs.firstcitizens.com/jobs?locations=Raleigh,North%20Carolina,United%20States&tags1=Full-Time` |
 | `jsonld`    | Fallback for any page with schema.org `JobPosting` data | the page itself                      | — |
 
 The scraper is chosen automatically. The URL is checked first. If that doesn't identify the platform, the page is downloaded once and inspected, so Phenom and Workday sites on custom domains are detected too. You can also force a scraper with `"type"` in the config.
@@ -21,6 +22,7 @@ Search filters come from the URL you paste from your browser:
 - **Workday:** `q` becomes the search text, and every other parameter becomes a facet.
 - **Phenom:** `keywords` becomes the search keywords, and other parameters become facets.
 - **Accenture:** `jk`, `jt`, `et`, `aoi`, `ct`, `jf`, `ed`, `rt` (values may be `|`-separated).
+- **Jibe:** every URL parameter is passed to the API unchanged, so browser filters apply.
 - **SuccessFactors, Avature, KPMG, Fidelity:** the URL is used as-is, so any filter you set in the browser applies. Only the paging parameter is changed.
 
 ## Quick start (Windows / PowerShell)

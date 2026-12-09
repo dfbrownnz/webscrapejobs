@@ -3,6 +3,7 @@
 #include "scrapers/accenture_scraper.h"
 #include "scrapers/avature_scraper.h"
 #include "scrapers/fidelity_scraper.h"
+#include "scrapers/jibe_scraper.h"
 #include "scrapers/jsonld_scraper.h"
 #include "scrapers/kpmg_scraper.h"
 #include "scrapers/phenom_scraper.h"
@@ -24,6 +25,7 @@ ScrapeEngine::ScrapeEngine(HttpClientOptions http_options) : http_options_(std::
     scrapers_.push_back(std::make_unique<AccentureScraper>());
     scrapers_.push_back(std::make_unique<KpmgScraper>());
     scrapers_.push_back(std::make_unique<FidelityScraper>());
+    scrapers_.push_back(std::make_unique<JibeScraper>());
     scrapers_.push_back(std::make_unique<SuccessFactorsScraper>());
     scrapers_.push_back(std::make_unique<AvatureScraper>());
     scrapers_.push_back(std::make_unique<JsonLdScraper>());

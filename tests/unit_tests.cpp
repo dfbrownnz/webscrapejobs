@@ -4,6 +4,7 @@
 #include "scrapers/accenture_scraper.h"
 #include "scrapers/avature_scraper.h"
 #include "scrapers/fidelity_scraper.h"
+#include "scrapers/jibe_scraper.h"
 #include "scrapers/jsonld_scraper.h"
 #include "scrapers/kpmg_scraper.h"
 #include "scrapers/phenom_scraper.h"
@@ -313,6 +314,32 @@ TEST(parses_fidelity_cards) {
     CHECK_EQ(j.remote_type, std::string("Onsite"));
     CHECK_EQ(j.locations.size(), size_t(2));
     CHECK_EQ(j.location, std::string("Salt Lake City, UT"));
+}
+
+TEST(parses_jibe_jobs) {
+    Url u;
+    CHECK(parse_url("https://jobs.firstcitizens.com/jobs?locations=Raleigh,North%20Carolina,United%20States&page=3&tags1=Full-Time", u));
+    CHECK(JibeScraper{}.matches_url(u));
+    CHECK(JibeScraper{}.matches_html("<script>window._jibe = {};</script>"));
+    CHECK_EQ(JibeScraper::api_url(u, 2, 100),
+             std::string("https://jobs.firstcitizens.com/api/jobs?locations=Raleigh%2CNorth%20Carolina%2CUnited%20States"
+                         "&tags1=Full-Time&page=2&limit=100"));
+    const auto data = nlohmann::json::parse(R"({"slug":"40418","req_id":"40418","title":"Senior Manager",
+        "full_location":"Phoenix, Arizona; Raleigh, North Carolina","short_location":"Phoenix, Arizona",
+        "categories":[{"name":"Compliance or Risk"}],"tags1":["Full-Time"],"tags2":["Remote"],
+        "description":"<b>Overview</b><p>Leads a team.</p>","posted_date":"2026-12-08T16:25:00+0000",
+        "apply_url":"https://external-firstcitizens.icims.com/jobs/40418/login",
+        "meta_data":{"canonical_url":"https://jobs.firstcitizens.com/jobs/40418?lang=en-us"}})");
+    const Job j = JibeScraper::to_job(data, u);
+    CHECK_EQ(j.id, std::string("40418"));
+    CHECK_EQ(j.title, std::string("Senior Manager"));
+    CHECK_EQ(j.locations.size(), size_t(2));
+    CHECK_EQ(j.location, std::string("Phoenix, Arizona"));
+    CHECK_EQ(j.url, std::string("https://jobs.firstcitizens.com/jobs/40418?lang=en-us"));
+    CHECK_EQ(j.employment_type, std::string("Full-Time"));
+    CHECK_EQ(j.remote_type, std::string("Remote"));
+    CHECK_EQ(j.category, std::string("Compliance or Risk"));
+    CHECK(j.summary.find("Leads a team.") != std::string::npos);
 }
 
 int main() {

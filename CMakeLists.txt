@@ -29,6 +29,7 @@ add_library(jobscraper_core STATIC
   src/scrapers/avature_scraper.cpp
   src/scrapers/kpmg_scraper.cpp
   src/scrapers/fidelity_scraper.cpp
+  src/scrapers/jibe_scraper.cpp
   src/scrapers/jsonld_scraper.cpp
   src/engine/scrape_engine.cpp
   src/engine/job_store.cpp

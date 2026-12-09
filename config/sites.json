@@ -59,6 +59,22 @@
       "name": "Fidelity",
       "url": "https://jobs.fidelity.com/en/jobs/?search=&region=North+Carolina&location=Durham&location=Work+From+Home&level=Associate&level=Vice+President&level=Manager&level=Contingent&license=no&pagesize=20&origin=filtered#results",
       "enabled": true
+    },
+    {
+      "name": "First Citizens",
+      "url": "https://jobs.firstcitizens.com/jobs?locations=Raleigh,North%20Carolina,United%20States&page=1&tags1=Full-Time",
+      "enabled": true
+
+    },
+    {
+      "name": "Red Hat",
+      "url": "https://redhat.wd5.myworkdayjobs.com/en-US/RedHatCareers/search-results?location=Raleigh%2C%20North%20Carolina",
+      "enabled": true
+    },
+    {
+      "name": "IQVIA",
+      "url": "https://jobs.iqvia.com/en/jobs?locations=United+States+of+America&states=North+Carolina&cities=Durham",
+      "enabled": true
     }
   ]
 }
